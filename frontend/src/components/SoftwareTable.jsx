@@ -1,6 +1,21 @@
 import { Link } from 'react-router-dom'
 import RiskBadge from './RiskBadge.jsx'
 import SourceBadge from './SourceBadge.jsx'
+import { NVD_DETAIL_URL, vulnerabilityText } from '../vulnerabilityText.js'
+
+// Up to three CVE ids, linked to their NVD pages for the details.
+function CveLinks({ cves = [] }) {
+  if (cves.length === 0) return null
+  return (
+    <span className="cve-links">
+      {cves.slice(0, 3).map(cve => (
+        <a key={cve.id} href={`${NVD_DETAIL_URL}${cve.id}`} target="_blank" rel="noreferrer">
+          {cve.id}
+        </a>
+      ))}
+    </span>
+  )
+}
 
 function SoftwareTable({ deviceId, software, onRemove }) {
   if (software.length === 0) {
@@ -25,11 +40,20 @@ function SoftwareTable({ deviceId, software, onRemove }) {
           <tr key={item.id}>
             <td>
               {item.name}
-              {!item.verified && <span className="muted"> (unverified)</span>}
               <SourceBadge source={item.source} short />
             </td>
             <td>{item.version}</td>
-            <td>{item.verified ? 'Checked' : "Can't check"}</td>
+            <td>
+              {(() => {
+                const status = vulnerabilityText(item)
+                return (
+                  <>
+                    <span className={`vuln-status vuln-status-${status.tone}`}>{status.text}</span>
+                    <CveLinks cves={item.vulnerabilities?.cves} />
+                  </>
+                )
+              })()}
+            </td>
             <td>
               <RiskBadge score={item.riskScore} level={item.riskLevel} />
             </td>

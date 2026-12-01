@@ -28,10 +28,11 @@ function mergeSoftware(software, scoredDevice) {
       id: item.software_id,
       name: item.name,
       version: item.version,
-      verified: item.match_status === 'verified',
       source: item.source,
       riskScore: scored ? scored.riskScore : null,
-      riskLevel: scored ? scored.riskLevel : "Can't check"
+      riskLevel: scored ? scored.riskLevel : "Can't check",
+      knownProgram: scored ? scored.knownProgram : false,
+      vulnerabilities: scored ? scored.vulnerabilities : null
     }
   })
 }
