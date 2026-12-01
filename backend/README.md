@@ -179,6 +179,7 @@ psql -d cyberbuddy -f migrations/001_add_source.sql
 |---|---|
 | 001_add_source.sql | `source` column (manual, detected or extension) on `devices` and `software`, for "Detect this computer" |
 | 002_score_snapshots.sql | `score_snapshots` table for score history (R15) |
+| 003_vulnerabilities.sql | `vulnerabilities`, `vulnerability_ranges` and `source_sync_state` tables for the software vulnerability check (R5) |
 
 `schema.sql` already includes every migration, so a brand-new database only needs `schema.sql`.
 

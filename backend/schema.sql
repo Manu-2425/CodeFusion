@@ -173,6 +173,44 @@ CREATE TABLE public.score_snapshots (
 
 CREATE INDEX idx_score_snapshots_user_created ON public.score_snapshots USING btree (user_id, created_at DESC);
 
+
+--
+-- Known vulnerabilities from the NVD (R5)
+-- (also added to existing databases by migrations/003_vulnerabilities.sql)
+--
+
+CREATE TABLE public.vulnerabilities (
+    cve_id character varying(20) NOT NULL PRIMARY KEY,
+    source character varying(30) DEFAULT 'nvd'::character varying NOT NULL,
+    summary text,
+    cvss_score numeric(3,1),
+    severity character varying(20),
+    published_at timestamp with time zone,
+    last_modified timestamp with time zone,
+    CONSTRAINT vulnerabilities_cvss_score_check CHECK (((cvss_score >= (0)::numeric) AND (cvss_score <= (10)::numeric)))
+);
+
+CREATE TABLE public.vulnerability_ranges (
+    range_id bigserial PRIMARY KEY,
+    cve_id character varying(20) NOT NULL REFERENCES public.vulnerabilities(cve_id) ON DELETE CASCADE,
+    cpe character varying(150) NOT NULL,
+    version_exact character varying(100),
+    start_including character varying(100),
+    start_excluding character varying(100),
+    end_including character varying(100),
+    end_excluding character varying(100)
+);
+
+CREATE INDEX idx_vulnerability_ranges_cpe ON public.vulnerability_ranges USING btree (cpe);
+
+CREATE TABLE public.source_sync_state (
+    source_name character varying(200) NOT NULL PRIMARY KEY,
+    last_synced_at timestamp with time zone,
+    last_status character varying(20) NOT NULL,
+    item_count integer DEFAULT 0 NOT NULL,
+    last_error text
+);
+
 --
 -- PostgreSQL database dump complete
 --
