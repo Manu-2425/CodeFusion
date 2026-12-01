@@ -5,7 +5,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "nvd-sync": "node scripts/nvdSync.js",
+    "test": "node --test tests/*.test.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

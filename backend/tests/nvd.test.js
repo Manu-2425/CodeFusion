@@ -120,6 +120,7 @@ test("Matches are summarized with the highest score first", () => {
 });
 
 test("Downloads follow the NVD's pages, wait between them and send the API key", async () => {
+  nvd.resetBackgroundState();
   const urls = [];
   const waits = [];
   let headers;

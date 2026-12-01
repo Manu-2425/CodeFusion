@@ -166,6 +166,17 @@ function summarizeMatches(rows, version) {
 
 // ---------------------------------------------------------------- NVD API
 
+// One shared pace for every request (script, background downloads and
+// several CVE pages alike), so the NVD's rate limit is never exceeded.
+let nextRequestAt = 0;
+
+async function throttle(delay, wait) {
+  const now = Date.now();
+  const at = Math.max(now, nextRequestAt);
+  nextRequestAt = at + delay;
+  if (at > now) await wait(at - now);
+}
+
 async function fetchPage(url, { fetchImpl, apiKey }) {
   const response = await fetchImpl(url, {
     headers: apiKey ? { apiKey } : {},
@@ -192,7 +203,7 @@ async function fetchCpe(cpe, {
   let total = Infinity;
 
   while (startIndex < total) {
-    if (startIndex > 0) await wait(delay);
+    await throttle(delay, wait);
 
     const url = `${BASE_URL}?virtualMatchString=${encodeURIComponent(`cpe:2.3:a:${cpe}`)}` +
       `&resultsPerPage=${config.resultsPerPage}&startIndex=${startIndex}`;
@@ -394,6 +405,7 @@ function refreshInBackground(product, state, options, now = Date.now()) {
 function resetBackgroundState() {
   inFlight.clear();
   lastAttempt.clear();
+  nextRequestAt = 0;
 }
 
 /*
