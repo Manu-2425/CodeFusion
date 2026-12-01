@@ -7,6 +7,7 @@ const {
   getScoreHistory,
   HISTORY_RANGES
 } = require("./services/scoreSnapshots");
+const { searchProducts } = require("./services/products");
 require("dotenv").config();
 
 const session = require("express-session");
@@ -80,7 +81,13 @@ function requireAuth(req, res, next) {
 }
 
 app.use(
-  ["/api/devices", "/api/software", "/api/risk-score", "/api/score-history"],
+  [
+    "/api/devices",
+    "/api/software",
+    "/api/risk-score",
+    "/api/score-history",
+    "/api/products"
+  ],
   requireAuth
 );
 
@@ -113,6 +120,39 @@ function deviceFieldsTooLong(fields) {
     ([field, max]) => fields[field].trim().length > max
   );
 }
+
+/*
+ * GET /api/products?q=chr&limit=10
+ * Suggestions for the Add Software form from the list of programs
+ * Cyber Buddy can check (config/products.json). Best matches first.
+ * Empty q returns the list in alphabetical order. limit is 1 to 50.
+ */
+app.get("/api/products", (req, res) => {
+  const { q = "", limit = "10" } = req.query;
+  const max = Number(limit);
+
+  if (typeof q !== "string" || q.length > 100) {
+    return res.status(400).json({
+      success: false,
+      message: "q must be text of at most 100 characters"
+    });
+  }
+
+  if (!Number.isInteger(max) || max < 1 || max > 50) {
+    return res.status(400).json({
+      success: false,
+      message: "limit must be a whole number from 1 to 50"
+    });
+  }
+
+  const products = searchProducts(q, max);
+
+  return res.status(200).json({
+    success: true,
+    count: products.length,
+    products
+  });
+});
 
 /*
  * GET /api/devices

@@ -78,7 +78,8 @@ test("Inventory and score routes require login", async () => {
     ["PUT", `/api/software/${UNKNOWN_ID}`],
     ["DELETE", `/api/software/${UNKNOWN_ID}`],
     ["GET", "/api/risk-score"],
-    ["GET", "/api/score-history"]
+    ["GET", "/api/score-history"],
+    ["GET", "/api/products?q=chrome"]
   ];
 
   for (const [method, path] of checks) {
@@ -385,6 +386,29 @@ test("Score history rejects an unsupported range", async () => {
     const result = await call(`/api/score-history?days=${days}`, { cookie: alice });
     assert.equal(result.status, 400, `days ${days}`);
     assert.equal(result.data.message, "days must be 30, 90 or 365");
+  }
+});
+
+test("Product search suggests listed programs, best match first", async () => {
+  const result = await call("/api/products?q=chr", { cookie: alice });
+  assert.equal(result.status, 200);
+  assert.equal(result.data.products[0].name, "Google Chrome");
+
+  const all = await call("/api/products?limit=50", { cookie: alice });
+  assert.equal(all.status, 200);
+  assert.ok(all.data.count >= 20);
+
+  const none = await call("/api/products?q=zzzz", { cookie: alice });
+  assert.deepEqual(none.data.products, []);
+});
+
+test("Product search rejects bad input", async () => {
+  const long = await call(`/api/products?q=${"a".repeat(101)}`, { cookie: alice });
+  assert.equal(long.status, 400);
+
+  for (const limit of ["0", "51", "abc"]) {
+    const result = await call(`/api/products?limit=${limit}`, { cookie: alice });
+    assert.equal(result.status, 400, `limit ${limit}`);
   }
 });
 
