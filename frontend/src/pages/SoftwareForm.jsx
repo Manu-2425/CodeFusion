@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { createSoftware, getSoftware, updateSoftware } from '../api.js'
 import FormField from '../components/FormField.jsx'
+import SoftwareNameInput from '../components/SoftwareNameInput.jsx'
 import StatusMessage from '../components/StatusMessage.jsx'
+import { matchHint } from '../productSuggestions.js'
 import { validateSoftware } from '../validation.js'
 
 const EMPTY_SOFTWARE = { name: '', version: '', vendor: '' }
@@ -19,6 +21,9 @@ function SoftwareForm() {
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
   const [serverError, setServerError] = useState(null)
+  // Listed program the name will be checked as (null: none, undefined: unknown).
+  const [match, setMatch] = useState(undefined)
+  const [suggestionCount, setSuggestionCount] = useState(0)
 
   const devicePath = `/devices/${deviceId}`
 
@@ -60,6 +65,16 @@ function SoftwareForm() {
     setValues(current => ({ ...current, [field]: value }))
   }
 
+  // Choosing a listed program also fills in its vendor.
+  function handlePick(product) {
+    setValues(current => ({ ...current, name: product.name, vendor: product.vendor }))
+  }
+
+  function handleMatch(found, count) {
+    setMatch(found)
+    setSuggestionCount(count)
+  }
+
   async function handleSubmit(event) {
     event.preventDefault()
 
@@ -95,6 +110,12 @@ function SoftwareForm() {
     }
   }
 
+  const hint = match === undefined ? null : matchHint(values.name, match, suggestionCount)
+  const nameDescribedBy = [
+    hint ? 'software-name-match' : null,
+    errors.name ? 'software-name-error' : null
+  ].filter(Boolean).join(' ') || undefined
+
   if (loading) {
     return <StatusMessage title="Loading software…" />
   }
@@ -122,15 +143,22 @@ function SoftwareForm() {
 
       <form className="card form-card" onSubmit={handleSubmit} noValidate>
         <FormField id="software-name" error={errors.name} label="Software name">
-          <input
+          <SoftwareNameInput
             id="software-name"
-            aria-invalid={Boolean(errors.name)}
-            aria-describedby={errors.name ? 'software-name-error' : undefined}
-            maxLength={150}
+            invalid={Boolean(errors.name)}
+            describedBy={nameDescribedBy}
             value={values.name}
-            onChange={event => setField('name', event.target.value)}
-            placeholder="e.g. Google Chrome"
+            onChange={text => setField('name', text)}
+            onPick={handlePick}
+            onMatch={handleMatch}
           />
+          <p
+            id="software-name-match"
+            className={`match-hint${hint ? ` match-hint-${hint.tone}` : ''}`}
+            aria-live="polite"
+          >
+            {hint?.text}
+          </p>
         </FormField>
 
         <FormField
@@ -163,9 +191,9 @@ function SoftwareForm() {
         </FormField>
 
         <p className="form-note">
-          {isEdit ? 'Edited' : 'New'} programs are saved as <strong>unverified</strong> and show as
-          &ldquo;Can&apos;t check&rdquo; until they can be matched to
-          vulnerability data.
+          Programs on our list are checked for known vulnerabilities as soon as
+          you save. Other programs are saved too, and show as
+          &ldquo;Can&apos;t check&rdquo;.
         </p>
 
         {serverError && <p className="field-error">{serverError}</p>}
