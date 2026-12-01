@@ -81,7 +81,7 @@ export async function createSoftware(deviceId, fields) {
   return data.software
 }
 
-// Editing resets the program to unverified until it is checked again.
+// Editing checks the new name again (verified when it is a listed program).
 export async function updateSoftware(softwareId, fields) {
   const data = await request(`/api/software/${encodeURIComponent(softwareId)}`, {
     method: 'PUT',
@@ -92,6 +92,15 @@ export async function updateSoftware(softwareId, fields) {
 
 export function deleteSoftware(softwareId) {
   return request(`/api/software/${encodeURIComponent(softwareId)}`, { method: 'DELETE' })
+}
+
+// Programs Cyber Buddy can check for known vulnerabilities, best match first.
+// Returns { products: [{ id, name, vendor }], match } where match is the
+// listed program the exact text will be checked as, or null.
+export async function searchProducts(text, limit = 8) {
+  const params = new URLSearchParams({ q: text, limit: String(limit) })
+  const data = await request(`/api/products?${params}`)
+  return { products: data.products, match: data.match ?? null }
 }
 
 // Account and session (cookie-based; see backend /api/auth routes).

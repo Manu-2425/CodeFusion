@@ -272,6 +272,58 @@ h1 {
   margin: 0.3rem 0 0;
 }
 
+/* Software name autocomplete (R2) */
+.autocomplete {
+  position: relative;
+}
+
+.autocomplete-list {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  right: 0;
+  z-index: 10;
+  max-height: 16rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.25rem 0;
+  list-style: none;
+  background: #ffffff;
+  border: 1px solid #cbd2d9;
+  border-radius: 6px;
+  box-shadow: 0 8px 20px rgba(31, 41, 51, 0.12);
+}
+
+.autocomplete-option {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0.7rem;
+  cursor: pointer;
+}
+
+.autocomplete-option[aria-selected='true'] {
+  background: #eef2ff;
+}
+
+.autocomplete-vendor {
+  color: #616e7c;
+  font-size: 0.85rem;
+}
+
+.match-hint {
+  font-size: 0.8rem;
+  margin: 0.3rem 0 0;
+}
+
+.match-hint-good {
+  color: #1f5134;
+}
+
+.match-hint-muted {
+  color: #616e7c;
+}
+
 .field-error {
   font-size: 0.8rem;
   color: #c53030;

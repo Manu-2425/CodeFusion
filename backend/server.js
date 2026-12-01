@@ -158,10 +158,18 @@ app.get("/api/products", (req, res) => {
 
   const products = searchProducts(q, max);
 
+  // The listed program this exact name will be checked as (by name or by
+  // another name such as "VS Code"), so the form can say so before saving.
+  const found = findProduct(q);
+  const match = found
+    ? { id: found.id, name: found.name, vendor: found.vendor }
+    : null;
+
   return res.status(200).json({
     success: true,
     count: products.length,
-    products
+    products,
+    match
   });
 });
 
