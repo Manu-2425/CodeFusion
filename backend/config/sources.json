@@ -11,5 +11,15 @@
       "iPadOS": "ipados",
       "Android": "android"
     }
+  },
+  "nvd": {
+    "description": "Known vulnerabilities (CVEs) for software, from the National Vulnerability Database API 2.0. Set NVD_API_KEY in .env for higher rate limits. Design doc: External data sources, DR7, NF9.",
+    "baseUrl": "https://services.nvd.nist.gov/rest/json/cves/2.0",
+    "resultsPerPage": 2000,
+    "timeoutMs": 60000,
+    "cacheHours": 24,
+    "retryMinutes": 10,
+    "delayMsWithKey": 700,
+    "delayMsWithoutKey": 6500
   }
 }
