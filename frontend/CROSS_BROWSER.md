@@ -1,4 +1,6 @@
-# Cross-browser check: Detect this computer (Sprint 2)
+# Cross-browser checks
+
+## Detect this computer (Sprint 2)
 
 Run with the backend and frontend started (`npm start` in `backend`, `npm run dev` in `frontend`), then open http://localhost:5173.
 
@@ -25,3 +27,29 @@ Notes:
 - Tested on localhost with the backend and frontend from the detect-dashboard branch.
 - The Chrome browser version was read from the browser by the app; it was not separately compared with Chrome's About page.
 - Edge and Firefox rows can be filled in once those browsers are installed on the test Mac.
+
+## Software name autocomplete (Sprint 3)
+
+Run with the backend and frontend started, log in, open a device and click **+ Add software**. Then:
+
+1. Click the empty **Software name** box.
+2. Type `chr`, press **↓** and **Enter**.
+3. Delete one letter of the name.
+4. Type `VS Code`.
+5. Type `fire` and click **Mozilla Firefox** with the mouse.
+6. Type `My Own Tool`, version `1.0`, and click **Add software**.
+7. Clear the version and click **Add software** again.
+
+| Check | Expected | Chrome 159.0.8154.33 (Mac) | Safari 26.6.2 (Mac) |
+|---|---|---|---|
+| List on an empty name box | Programs we can check drop down | Pass | Pass |
+| Typing filters the list | `chr` shows only Google Chrome, with "Choose a program from the list…" | Pass | Pass |
+| ↓ + Enter picks a suggestion | Name and vendor fill in; the form is **not** submitted | Pass | Pass |
+| Vendor follows the chosen program | Vendor fills on pick and clears when the name changes | Pass | Pass |
+| Other names | `VS Code` says "On our list as Visual Studio Code" | Pass | Pass |
+| Mouse click picks | Mozilla Firefox and vendor Mozilla fill in | Pass | Pass |
+| Programs not on the list | "Not on our list…"; saved and shown as "Can't check" | Pass | Pass |
+| Version still required | "Version is required." until a version is typed | Pass | Pass |
+| **Result** | | **Pass** (Manu, Dec 1, 2026) | **Pass** (Hasini, Dec 1, 2026) |
+
+Firefox and Edge: not tested, not installed on the test Mac. Windows: not tested, no Windows device available yet.
