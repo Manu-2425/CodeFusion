@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { createSoftware, getSoftware, updateSoftware } from '../api.js'
 import FormField from '../components/FormField.jsx'
@@ -24,6 +24,8 @@ function SoftwareForm() {
   // Listed program the name will be checked as (null: none, undefined: unknown).
   const [match, setMatch] = useState(undefined)
   const [suggestionCount, setSuggestionCount] = useState(0)
+  // The program last chosen from the list and the vendor it filled in.
+  const picked = useRef(null)
 
   const devicePath = `/devices/${deviceId}`
 
@@ -67,7 +69,30 @@ function SoftwareForm() {
 
   // Choosing a listed program also fills in its vendor.
   function handlePick(product) {
+    picked.current = { name: product.name, vendor: product.vendor }
     setValues(current => ({ ...current, name: product.name, vendor: product.vendor }))
+  }
+
+  // When the name changes away from a chosen program, the vendor it filled
+  // in no longer fits, so it is cleared. A vendor the user typed is kept.
+  function handleNameChange(text) {
+    const choice = picked.current
+    if (choice && text !== choice.name) {
+      picked.current = null
+      setValues(current => ({
+        ...current,
+        name: text,
+        vendor: current.vendor === choice.vendor ? '' : current.vendor
+      }))
+      return
+    }
+    setField('name', text)
+  }
+
+  function handleVendorChange(text) {
+    // The user is now choosing the vendor themselves.
+    picked.current = null
+    setField('vendor', text)
   }
 
   function handleMatch(found, count) {
@@ -148,7 +173,7 @@ function SoftwareForm() {
             invalid={Boolean(errors.name)}
             describedBy={nameDescribedBy}
             value={values.name}
-            onChange={text => setField('name', text)}
+            onChange={handleNameChange}
             onPick={handlePick}
             onMatch={handleMatch}
           />
@@ -185,7 +210,7 @@ function SoftwareForm() {
             aria-describedby={errors.vendor ? 'software-vendor-error' : undefined}
             maxLength={150}
             value={values.vendor}
-            onChange={event => setField('vendor', event.target.value)}
+            onChange={event => handleVendorChange(event.target.value)}
             placeholder="e.g. Google"
           />
         </FormField>
