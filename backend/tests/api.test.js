@@ -401,6 +401,18 @@ test("Product search suggests listed programs, best match first", async () => {
 
   const none = await call("/api/products?q=zzzz", { cookie: alice });
   assert.deepEqual(none.data.products, []);
+  assert.equal(none.data.match, null);
+});
+
+test("Product search says which listed program a typed name matches", async () => {
+  const partial = await call("/api/products?q=chr", { cookie: alice });
+  assert.equal(partial.data.match, null, "a partial name is not a match yet");
+
+  const exact = await call("/api/products?q=google%20chrome", { cookie: alice });
+  assert.deepEqual(exact.data.match, { id: "chrome", name: "Google Chrome", vendor: "Google" });
+
+  const otherName = await call("/api/products?q=VS%20Code", { cookie: alice });
+  assert.equal(otherName.data.match.name, "Visual Studio Code");
 });
 
 test("Product search rejects bad input", async () => {
