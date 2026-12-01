@@ -127,6 +127,7 @@ Migrations are safe to run more than once. Then restart the backend.
 |---|---|
 | `001_add_source.sql` | `source` column on devices and software (Detect this computer) |
 | `002_score_snapshots.sql` | `score_snapshots` table (score history) |
+| `003_vulnerabilities.sql` | `vulnerabilities`, `vulnerability_ranges` and `source_sync_state` tables (software vulnerability check) |
 
 ---
 
