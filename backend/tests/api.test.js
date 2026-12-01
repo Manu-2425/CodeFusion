@@ -301,6 +301,7 @@ test("Detected device saves its browser as software (Detect this computer)", asy
   assert.equal(added.data.device.source, "detected");
   assert.equal(added.data.software.name, "Google Chrome");
   assert.equal(added.data.software.source, "detected");
+  assert.equal(added.data.software.match_status, "verified");
 
   const deviceId = added.data.device.device_id;
   const list = await call(`/api/devices/${deviceId}/software`, { cookie: alice });
@@ -410,6 +411,61 @@ test("Product search rejects bad input", async () => {
     const result = await call(`/api/products?limit=${limit}`, { cookie: alice });
     assert.equal(result.status, 400, `limit ${limit}`);
   }
+});
+
+test("Listed programs are marked for the vulnerability check", async () => {
+  const cookie = await signUpAndLogIn("erin");
+  const device = await call("/api/devices", {
+    method: "POST",
+    body: { ...laptop, os_name: "Linux", os_version: "6.8" },
+    cookie
+  });
+  const deviceId = device.data.device.device_id;
+
+  const chrome = await call(`/api/devices/${deviceId}/software`, {
+    method: "POST",
+    body: { name: "Google Chrome", version: "120.0.6099.71" },
+    cookie
+  });
+  assert.equal(chrome.status, 201);
+  assert.equal(chrome.data.software.match_status, "verified");
+  assert.equal(chrome.data.software.cpe_name, "cpe:2.3:a:google:chrome");
+
+  const own = await call(`/api/devices/${deviceId}/software`, {
+    method: "POST",
+    body: { name: "My Own Tool", version: "1.0" },
+    cookie
+  });
+  assert.equal(own.data.software.match_status, "unverified");
+  assert.equal(own.data.software.cpe_name, null);
+
+  // Renaming changes the match both ways.
+  const chromeId = chrome.data.software.software_id;
+  const renamed = await call(`/api/software/${chromeId}`, {
+    method: "PUT",
+    body: { name: "My Other Tool", version: "2.0" },
+    cookie
+  });
+  assert.equal(renamed.data.software.match_status, "unverified");
+  assert.equal(renamed.data.software.cpe_name, null);
+
+  const back = await call(`/api/software/${chromeId}`, {
+    method: "PUT",
+    body: { name: "vs code", version: "1.95.0" },
+    cookie
+  });
+  assert.equal(back.data.software.match_status, "verified");
+  assert.equal(back.data.software.cpe_name, "cpe:2.3:a:microsoft:visual_studio_code");
+
+  // The report says which programs aren't on the list.
+  const report = await call("/api/risk-score", { cookie });
+  assert.equal(report.status, 200);
+  const items = report.data.devices[0].software;
+  const ownItem = items.find(item => item.name === "My Own Tool");
+  assert.equal(ownItem.knownProgram, false);
+  assert.equal(ownItem.vulnerabilities, null);
+  assert.equal(ownItem.riskLevel, "Can't check");
+  assert.equal(items.find(item => item.name === "vs code").knownProgram, true);
 });
 
 test("Logging out ends access to inventory", async () => {

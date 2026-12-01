@@ -67,8 +67,8 @@ The current device endpoints are for local development only.
 Authentication and user-specific access controls must be
 completed before deployment.
 
-Vulnerability checking, risk calculation, and software APIs
-are not yet implemented.
+Software vulnerability checking covers the programs in
+config/products.json only (see "Software vulnerability check" below).
 
 ## Security
 
@@ -225,3 +225,35 @@ Whenever a device or software entry is added, edited or removed, the backend ask
 - Results are cached for 24 hours per operating system (NF6).
 - If endoflife.date can't be reached, the OS stays "Can't check" and the request still succeeds (NF3).
 - For testing, `END_OF_LIFE_API_URL` in `.env` can point to a local copy of the API.
+
+## Software vulnerability check
+
+Programs are matched to known vulnerabilities (CVEs) from the [National Vulnerability Database](https://nvd.nist.gov/) (R5).
+
+How it works:
+
+1. `config/products.json` lists the programs we can check, with their NVD product names (CPE) and other names people type. `GET /api/products?q=...` searches it (for the add-software form).
+2. Adding or editing software marks it `verified` when its name is on the list.
+3. `services/nvd.js` downloads each program's CVEs and the version ranges they affect, and stores them (migration 003).
+4. The risk report compares the user's version with the stored ranges: **item score = 10 x highest CVSS** of the matching CVEs, or 0 when none match. The device page shows the count, the highest CVSS and links to the CVEs.
+
+| Situation | Shown as |
+|---|---|
+| Not on the program list | Can't check: not on our list of programs yet |
+| On the list, never downloaded | Not checked yet (download starts in the background) |
+| Downloaded, no CVE for this version | No known vulnerabilities (0) |
+| Downloaded, CVEs for this version | N known vulnerabilities (score from the highest CVSS) |
+
+Commands and settings:
+
+- `npm run nvd-sync` downloads all programs not updated in the last day. `npm run nvd-sync -- --force` downloads all of them; `npm run nvd-sync -- chrome zoom` only those (ids from `config/products.json`).
+- `NVD_API_KEY` in `.env` (optional): without a key the NVD allows about 5 requests every 30 seconds, so requests are spaced 6.5 s apart; with a key, 0.7 s.
+- Data is refreshed at most once a day per program (NF6). Scoring only reads the database, so it never waits for the NVD (NF3). If a download fails, the last good data is kept.
+- For testing, `NVD_API_URL` in `.env` can point to a local copy of the API.
+
+Known limitations:
+
+- Only the programs in `config/products.json` are checked. Their CPE names should be confirmed against the [NVD CPE search](https://nvd.nist.gov/products/cpe/search) when programs are added.
+- CVEs that only apply on a certain platform (for example "Zoom on Windows") are counted for every platform.
+- Versions are compared number by number (120.0.6099.71); versions with letters such as "2.10.38-beta" are compared by their numbers only.
+- When the background download finishes, the new score shows on the next page load; score history records it at the user's next change.

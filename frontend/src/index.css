@@ -603,3 +603,33 @@ h1 .source-badge {
   background: #fdecec;
   color: #8a1c1c;
 }
+
+/* Software vulnerability status (R5) */
+.vuln-status {
+  font-size: 0.9rem;
+}
+
+.vuln-status-good {
+  color: #1f5134;
+}
+
+.vuln-status-warn {
+  color: #7a4b00;
+}
+
+.vuln-status-bad {
+  color: #8a1c1c;
+  font-weight: 600;
+}
+
+.vuln-status-muted {
+  color: #5b6676;
+}
+
+.cve-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+}

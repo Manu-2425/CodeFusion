@@ -7,7 +7,7 @@ const {
   getScoreHistory,
   HISTORY_RANGES
 } = require("./services/scoreSnapshots");
-const { searchProducts } = require("./services/products");
+const { searchProducts, findProduct } = require("./services/products");
 require("dotenv").config();
 
 const session = require("express-session");
@@ -96,6 +96,17 @@ app.use(
  * changed (R15). A failure here is logged but never fails the user's
  * request: the change itself has already been saved.
  */
+/*
+ * match_status and cpe_name for a program name: "verified" with its CPE
+ * when it is in config/products.json, so the NVD check can score it.
+ */
+function productMatch(name) {
+  const product = findProduct(name);
+  return product
+    ? { matchStatus: "verified", cpeName: `cpe:2.3:a:${product.cpes[0]}` }
+    : { matchStatus: "unverified", cpeName: null };
+}
+
 async function recordScoreChange(userId) {
   try {
     await saveSnapshotIfChanged(pool, userId);
@@ -264,13 +275,15 @@ app.post("/api/devices", async (req, res) => {
 
       let software = null;
       if (browser !== undefined) {
+        const match = productMatch(browser.name.trim());
         const softwareResult = await client.query(
           `INSERT INTO software
-           (device_id, name, version, source)
-           VALUES ($1, $2, $3, $4)
+           (device_id, name, version, source, match_status, cpe_name)
+           VALUES ($1, $2, $3, $4, $5, $6)
            RETURNING software_id, device_id, name, version,
                      vendor, match_status, risk_score, source`,
-          [device.device_id, browser.name.trim(), browser.version.trim(), source]
+          [device.device_id, browser.name.trim(), browser.version.trim(), source,
+           match.matchStatus, match.cpeName]
         );
         software = softwareResult.rows[0];
       }
@@ -458,9 +471,10 @@ app.post("/api/devices/:deviceId/software", async (req, res) => {
       });
     }
 
+    const match = productMatch(name.trim());
     const result = await pool.query(
-      `INSERT INTO software (device_id, name, version, vendor)
-       SELECT d.device_id, $2, $3, $4
+      `INSERT INTO software (device_id, name, version, vendor, match_status, cpe_name)
+       SELECT d.device_id, $2, $3, $4, $6, $7
        FROM devices d
        WHERE d.device_id = $1
          AND d.user_id = $5
@@ -471,7 +485,9 @@ app.post("/api/devices/:deviceId/software", async (req, res) => {
         name.trim(),
         version.trim(),
         vendor?.trim() || null,
-        req.session.userId
+        req.session.userId,
+        match.matchStatus,
+        match.cpeName
       ]
     );
 
@@ -589,13 +605,14 @@ app.put("/api/software/:id", async (req, res) => {
       });
     }
 
+    const match = productMatch(name.trim());
     const result = await pool.query(
       `UPDATE software AS s
        SET name = $1,
            version = $2,
            vendor = $3,
-           match_status = 'unverified',
-           cpe_name = NULL,
+           match_status = $6,
+           cpe_name = $7,
            risk_score = NULL,
            updated_at = CURRENT_TIMESTAMP
        FROM devices AS d
@@ -610,7 +627,9 @@ app.put("/api/software/:id", async (req, res) => {
         version.trim(),
         vendor?.trim() || null,
         id,
-        req.session.userId
+        req.session.userId,
+        match.matchStatus,
+        match.cpeName
       ]
     );
 

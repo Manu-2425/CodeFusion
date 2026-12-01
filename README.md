@@ -59,6 +59,7 @@ Then open `backend/.env` and set:
 | `DB_HOST` | `localhost` (not your username) |
 | `DB_USER` | Your database username. With Postgres.app this is your Mac username (`whoami`). On Windows it is usually `postgres` |
 | `DB_PASSWORD` | Only if your PostgreSQL needs one (remove the `#` in front) |
+| `NVD_API_KEY` | Optional but recommended: a free key from [nvd.nist.gov](https://nvd.nist.gov/developers/request-an-api-key) makes the vulnerability download about 10 times faster (remove the `#` in front) |
 
 Check the database connection:
 
@@ -78,7 +79,17 @@ npm install
 
 The default `BACKEND_URL=http://localhost:5001` works as long as the backend uses port 5001.
 
-### 6. Run the app
+### 6. Download vulnerability data
+
+Still in `backend`, download the known vulnerabilities for the programs Cyber Buddy can check (listed in `backend/config/products.json`):
+
+```
+npm run nvd-sync
+```
+
+This takes a few minutes (longer without an API key, because the NVD limits how fast we can ask). Run it again before a demo; programs downloaded less than a day ago are skipped. If you skip this step, programs show "Not checked yet" and are downloaded in the background the first time someone adds them.
+
+### 7. Run the app
 
 Use two terminals:
 
@@ -89,7 +100,7 @@ Use two terminals:
 
 Open **http://localhost:5173** in Chrome. Sign up, then try **Detect this computer**.
 
-### 7. Run the tests
+### 8. Run the tests
 
 With the backend running:
 
@@ -100,7 +111,7 @@ cd ../frontend
 npm test
 ```
 
-Expected: **57** backend tests and **16** frontend tests, all passing.
+Expected: **78** backend tests and **20** frontend tests, all passing.
 
 ---
 
@@ -121,7 +132,7 @@ If the pull added a new file in `backend/migrations/`, run it once on your datab
 /Applications/Postgres.app/Contents/Versions/latest/bin/psql -d cyberbuddy -f backend/migrations/002_score_snapshots.sql
 ```
 
-Migrations are safe to run more than once. Then restart the backend.
+Migrations are safe to run more than once. Then restart the backend. After migration 003, also run `npm run nvd-sync` in `backend` (step 6).
 
 | Migration | Adds |
 |---|---|
