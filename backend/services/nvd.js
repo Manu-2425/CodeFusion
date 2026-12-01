@@ -65,7 +65,7 @@ function rangeFromMatch(match, cpes) {
   const version = parts[5];
   if (version === "-") return null;
 
-  return {
+  const range = {
     cpe,
     versionExact: version && version !== "*" ? clip(version) : null,
     startIncluding: clip(match.versionStartIncluding),
@@ -73,6 +73,7 @@ function rangeFromMatch(match, cpes) {
     endIncluding: clip(match.versionEndIncluding),
     endExcluding: clip(match.versionEndExcluding)
   };
+  return hasVersionInfo(range) ? range : null;
 }
 
 /*
@@ -123,13 +124,26 @@ function parseCves(json, cpes) {
 // ---------------------------------------------------------------- matching
 
 /*
+ * Whether an NVD entry says which versions are affected. Entries with no
+ * version and no bounds are mostly old records that list a program as a
+ * platform (for example 2012 TLS attacks listing every Chrome); counting
+ * them would flag even the newest version, so they are skipped.
+ */
+function hasVersionInfo(range) {
+  return Boolean(
+    range.versionExact || range.startIncluding || range.startExcluding ||
+    range.endIncluding || range.endExcluding
+  );
+}
+
+/*
  * Whether a user's version falls in a range. An exact version must be
- * equal; bounds may be inclusive or exclusive; a range with no version
- * and no bounds means every version is affected.
+ * equal; bounds may be inclusive or exclusive. Ranges without any
+ * version information never match (see hasVersionInfo).
  */
 function versionMatches(version, range) {
   const value = String(version ?? "").trim();
-  if (!/\d/.test(value)) return false;
+  if (!/\d/.test(value) || !hasVersionInfo(range)) return false;
 
   if (range.versionExact) {
     return compareVersions(value, range.versionExact) === 0;

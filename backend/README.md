@@ -255,5 +255,6 @@ Known limitations:
 
 - Only the programs in `config/products.json` are checked. Their CPE names should be confirmed against the [NVD CPE search](https://nvd.nist.gov/products/cpe/search) when programs are added.
 - CVEs that only apply on a certain platform (for example "Zoom on Windows") are counted for every platform.
+- NVD entries that name a program without any version (mostly old records, such as the 2012 CRIME attack listing every Chrome) are skipped, because they would flag even the newest version. A rare unfixed problem listed this way would be missed.
 - Versions are compared number by number (120.0.6099.71); versions with letters such as "2.10.38-beta" are compared by their numbers only.
 - When the background download finishes, the new score shows on the next page load; score history records it at the user's next change.

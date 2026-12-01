@@ -61,7 +61,9 @@ test("Parsing keeps version ranges for the program and skips the rest", () => {
     cve("CVE-2026-0002", { matches: [{ vulnerable: true, criteria: "cpe:2.3:a:google:chrome:118.0.1:*:*:*:*:*:*:*" }] }),
     cve("CVE-2026-0003", { status: "Rejected", matches: [{ vulnerable: true, criteria: "cpe:2.3:a:google:chrome:*:*:*:*:*:*:*:*" }] }),
     cve("CVE-2026-0004", { matches: [{ vulnerable: true, criteria: "cpe:2.3:a:mozilla:firefox:*:*:*:*:*:*:*:*" }] }),
-    cve("CVE-2026-0005", { matches: [{ vulnerable: true, criteria: "cpe:2.3:a:google:chrome:-:*:*:*:*:*:*:*" }] })
+    cve("CVE-2026-0005", { matches: [{ vulnerable: true, criteria: "cpe:2.3:a:google:chrome:-:*:*:*:*:*:*:*" }] }),
+    // Old records that list every version, like CVE-2012-4929 (CRIME)
+    cve("CVE-2012-4929", { matches: [{ vulnerable: true, criteria: "cpe:2.3:a:google:chrome:*:*:*:*:*:*:*:*" }] })
   ]);
 
   const cves = nvd.parseCves(json, ["google:chrome"]);
@@ -97,7 +99,7 @@ test("Version ranges follow inclusive and exclusive bounds", () => {
   assert.equal(nvd.versionMatches("3.2", { startExcluding: "3.0", endIncluding: "3.2" }), true);
   assert.equal(nvd.versionMatches("118.0.1", { versionExact: "118.0.1" }), true);
   assert.equal(nvd.versionMatches("118.0.2", { versionExact: "118.0.1" }), false);
-  assert.equal(nvd.versionMatches("5.0", {}), true, "no bounds means every version");
+  assert.equal(nvd.versionMatches("5.0", {}), false, "no version information is never matched");
   assert.equal(nvd.versionMatches("", {}), false, "a missing version is never matched");
   assert.equal(nvd.versionMatches("latest", {}), false);
 });
@@ -117,6 +119,10 @@ test("Matches are summarized with the highest score first", () => {
 
   const clean = nvd.summarizeMatches(rows, "131.0");
   assert.deepEqual(clean, { cvss: 0, severity: null, count: 0, cves: [] });
+
+  // Data downloaded before entries without versions were skipped
+  const stored = [{ cveId: "CVE-2012-4929", cvss: 2.6, severity: "LOW" }];
+  assert.equal(nvd.summarizeMatches(stored, "159.0.8154.33").count, 0);
 });
 
 test("Downloads follow the NVD's pages, wait between them and send the API key", async () => {
@@ -124,7 +130,7 @@ test("Downloads follow the NVD's pages, wait between them and send the API key",
   const urls = [];
   const waits = [];
   let headers;
-  const match = { vulnerable: true, criteria: "cpe:2.3:a:google:chrome:*:*:*:*:*:*:*:*" };
+  const match = { vulnerable: true, criteria: "cpe:2.3:a:google:chrome:*:*:*:*:*:*:*:*", versionEndExcluding: "130.0" };
   const pages = [
     page([cve("CVE-1", { matches: [match] }), cve("CVE-2", { matches: [match] })], 3, 0),
     page([cve("CVE-3", { matches: [match] })], 3, 2)
