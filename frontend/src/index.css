@@ -761,6 +761,30 @@ h1 .source-badge {
   white-space: nowrap;
 }
 
+.dismissed-list {
+  margin-top: 1.5rem;
+}
+
+.dismissed-list p {
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+}
+
+.dismissed-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.dismissed-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid #e4e7eb;
+}
+
 @media (max-width: 600px) {
   .recommendation {
     flex-wrap: wrap;

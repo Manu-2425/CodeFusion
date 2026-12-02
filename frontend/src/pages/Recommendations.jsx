@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getRecommendations } from '../api.js'
+import {
+  dismissRecommendation,
+  getRecommendations,
+  restoreRecommendation
+} from '../api.js'
 import RiskBadge from '../components/RiskBadge.jsx'
 import StatusMessage from '../components/StatusMessage.jsx'
 import {
@@ -11,7 +15,8 @@ import {
 } from '../recommendationText.js'
 
 // One fix in the ranked list. The title links to the detail page (R16).
-function RecommendationCard({ fix }) {
+// Dismiss hides it from the list (R19); a dismissed fix can be restored.
+function RecommendationCard({ fix, busy, onDismiss }) {
   return (
     <li className="card recommendation">
       <span className="recommendation-rank" aria-label={`Number ${fix.rank}`}>
@@ -26,7 +31,46 @@ function RecommendationCard({ fix }) {
         </p>
       </div>
       <span className="recommendation-points">{pointsSavedText(fix)}</span>
+      <button
+        type="button"
+        className="button"
+        disabled={busy}
+        onClick={() => onDismiss(fix)}
+        aria-label={`Dismiss: ${fix.title}`}
+      >
+        Dismiss
+      </button>
     </li>
+  )
+}
+
+// Fixes the user dismissed, with a button to put each one back.
+function DismissedList({ fixes, busy, onRestore }) {
+  return (
+    <section className="card dismissed-list">
+      <h2>Dismissed ({fixes.length})</h2>
+      <p className="muted">
+        These fixes are hidden from your list, but they still count toward your risk score.
+      </p>
+      <ul>
+        {fixes.map(fix => (
+          <li key={fix.id}>
+            <span>
+              {fix.title} <span className="muted">· {pointsSavedText(fix)}</span>
+            </span>
+            <button
+              type="button"
+              className="button"
+              disabled={busy}
+              onClick={() => onRestore(fix)}
+              aria-label={`Restore: ${fix.title}`}
+            >
+              Restore
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -34,6 +78,9 @@ function RecommendationCard({ fix }) {
 function Recommendations() {
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
+  const [actionError, setActionError] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -49,7 +96,23 @@ function Recommendations() {
     return () => {
       active = false
     }
-  }, [])
+  }, [reloadKey])
+
+  // Dismiss or restore, then load the list again so the ranks and the
+  // summary match what the backend now says.
+  async function change(action, fix) {
+    setBusy(true)
+    setActionError(null)
+
+    try {
+      await action(fix.id)
+      setReloadKey(key => key + 1)
+    } catch (err) {
+      setActionError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
 
   let content
 
@@ -74,12 +137,25 @@ function Recommendations() {
           <RiskBadge score={data.summary.riskScore} level={data.summary.riskLevel} />
           <p>{summaryText(data.summary)}</p>
         </section>
+        {actionError && <p className="field-error">{actionError}</p>}
         {data.recommendations.length > 0 && (
           <ol className="recommendation-list">
             {data.recommendations.map(fix => (
-              <RecommendationCard key={fix.id} fix={fix} />
+              <RecommendationCard
+                key={fix.id}
+                fix={fix}
+                busy={busy}
+                onDismiss={item => change(dismissRecommendation, item)}
+              />
             ))}
           </ol>
+        )}
+        {data.dismissed.length > 0 && (
+          <DismissedList
+            fixes={data.dismissed}
+            busy={busy}
+            onRestore={item => change(restoreRecommendation, item)}
+          />
         )}
       </>
     )
