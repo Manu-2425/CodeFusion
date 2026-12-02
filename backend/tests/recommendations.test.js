@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const { calculateRisk } = require("../services/riskScoring");
 const {
   getRecommendations,
+  summarize,
   buildFixes,
   splitOsName,
   fill
@@ -152,4 +153,105 @@ test("The operating system name is split from its version", () => {
 test("Placeholders are filled in, and unknown ones are left alone", () => {
   assert.equal(fill("Update {program} on {device}", { program: "Zoom", device: "Laptop" }), "Update Zoom on Laptop");
   assert.equal(fill("Hello {missing}", {}), "Hello {missing}");
+});
+
+// ---------------------------------------------------------- points saved
+
+test("Points saved match the score the Dashboard would show after the fix", () => {
+  const report = makeReport([mac, phone]);
+  const [first] = getRecommendations(report);
+
+  // Mac: macOS outdated (15) and Chrome at CVSS 8.8 (88) -> 73.
+  // Phone: Android past end of life (30). Overall: 0.6 x 73 + 0.4 x 51.5 = 64.
+  assert.equal(report.riskScore, 64);
+
+  // Updating Chrome leaves the Mac at 12 and the overall score at 26.
+  assert.equal(first.id, "software:s1");
+  assert.equal(first.scoreAfter, 26);
+  assert.equal(first.pointsSaved, 38);
+  assert.equal(first.devicePointsSaved, 61);
+
+  const fixedReport = makeReport([
+    { ...mac, software: [{ id: "s1", name: "Chrome", cvss: 0 }, mac.software[1]] },
+    phone
+  ]);
+  assert.equal(fixedReport.riskScore, first.scoreAfter);
+});
+
+test("The summary gives the score now and after every fix", () => {
+  const report = makeReport([mac, phone]);
+  const recommendations = getRecommendations(report);
+
+  assert.deepEqual(summarize(report, recommendations), {
+    count: 3,
+    riskScore: 64,
+    riskLevel: "High",
+    scoreIfAllFixed: 0,
+    levelIfAllFixed: "Low"
+  });
+});
+
+test("Doing every fix is scored together, not by adding each fix's points", () => {
+  // The score weighs the riskiest item most, so fixes affect each other:
+  // here each fix alone saves 38 + 6 + 2 = 46, but all three save 64.
+  const report = makeReport([mac, phone]);
+  const recommendations = getRecommendations(report);
+  const added = recommendations.reduce((sum, fix) => sum + fix.pointsSaved, 0);
+  const { riskScore, scoreIfAllFixed } = summarize(report, recommendations);
+
+  assert.equal(added, 46);
+  assert.equal(riskScore - scoreIfAllFixed, 64);
+});
+
+test("Points saved are never negative", () => {
+  const report = makeReport([mac, phone]);
+
+  for (const fix of getRecommendations(report)) {
+    assert.ok(fix.pointsSaved >= 0, fix.id);
+    assert.ok(fix.devicePointsSaved >= 0, fix.id);
+  }
+});
+
+test("An empty inventory has no recommendations", () => {
+  const report = makeReport([]);
+
+  assert.deepEqual(getRecommendations(report), []);
+  assert.deepEqual(summarize(report, []), {
+    count: 0,
+    riskScore: null,
+    riskLevel: "Can't check",
+    scoreIfAllFixed: null,
+    levelIfAllFixed: "Can't check"
+  });
+});
+
+test("Nothing to fix keeps the current score in the summary", () => {
+  const report = makeReport([{
+    id: "d5",
+    name: "Sample Laptop",
+    os: { name: "Windows 11", status: "current" },
+    software: [{ id: "s6", name: "Firefox", cvss: 0 }]
+  }]);
+
+  assert.deepEqual(getRecommendations(report), []);
+  assert.equal(summarize(report, []).scoreIfAllFixed, report.riskScore);
+});
+
+test("A report without details is handled without errors", () => {
+  assert.deepEqual(buildFixes(undefined), []);
+  assert.deepEqual(buildFixes({ devices: [] }), []);
+  assert.deepEqual(getRecommendations({ devices: [], riskScore: null }), []);
+});
+
+test("Fixes with equal points saved keep a stable order", () => {
+  const twin = id => ({
+    id,
+    name: `Sample Phone ${id}`,
+    os: { name: "Android 12", status: "end_of_life" },
+    software: []
+  });
+  const first = getRecommendations(makeReport([twin("a"), twin("b")]));
+  const second = getRecommendations(makeReport([twin("b"), twin("a")]));
+
+  assert.deepEqual(first.map(fix => fix.id), second.map(fix => fix.id));
 });
