@@ -38,6 +38,13 @@ test('The summary covers an empty inventory and nothing to fix', () => {
   assert.match(summaryText({ count: 0, riskScore: 0 }), /^Nothing to fix right now/)
 })
 
+test('The summary says when every fix was dismissed', () => {
+  assert.match(
+    summaryText({ count: 0, riskScore: 64, dismissedCount: 2 }),
+    /^You've dismissed every fix/
+  )
+})
+
 test('Each reason has a short label', () => {
   assert.equal(reasonLabel('end_of_life'), 'No longer supported')
   assert.equal(reasonLabel('outdated'), 'Update available')

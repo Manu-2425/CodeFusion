@@ -22,10 +22,20 @@ export function pointsSavedText(fix = {}) {
 
 // One line under the score: what doing every fix would change.
 export function summaryText(summary = {}) {
-  const { count = 0, riskScore = null, scoreIfAllFixed = null, levelIfAllFixed } = summary
+  const {
+    count = 0,
+    riskScore = null,
+    scoreIfAllFixed = null,
+    levelIfAllFixed,
+    dismissedCount = 0
+  } = summary
 
   if (riskScore === null) {
     return 'Add a device to get recommendations.'
+  }
+
+  if (count === 0 && dismissedCount > 0) {
+    return "You've dismissed every fix. Restore one below to see it in your list again."
   }
 
   if (count === 0) {
