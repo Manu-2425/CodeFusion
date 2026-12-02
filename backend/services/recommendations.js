@@ -9,6 +9,7 @@
 
 const text = require("../config/recommendations.json");
 const { findProduct } = require("./products");
+const { scoreItem, combineScores, scoreOverall } = require("./riskScoring");
 
 const OS_STATUSES = ["end_of_life", "outdated"];
 const OS_NAMES = Object.keys(text.os.steps).filter(name => name !== "default");
@@ -128,4 +129,59 @@ function buildFixes(report) {
   return fixes;
 }
 
-module.exports = { buildFixes, splitOsName, fill };
+/*
+ * Points saved (R8): how much the overall score drops if this one fix is
+ * done and nothing else changes. Uses the same scoring engine as the
+ * Dashboard, so the numbers always match the score the user sees.
+ *
+ * A fixed operating system counts as "current" with no CVEs; a fixed
+ * program counts as having no known vulnerabilities (the latest version
+ * usually has none). Every other item keeps its current score.
+ */
+function scoreAfterFix(report, fix) {
+  const deviceScores = (report.devices || []).map(device => {
+    if (device.id !== fix.deviceId) {
+      return device.riskScore;
+    }
+
+    const osScore = fix.kind === "os"
+      ? scoreItem({ verified: true, cvss: 0, status: "current" })
+      : device.os.riskScore;
+    const softwareScores = (device.software || []).map(item =>
+      fix.kind === "software" && item.id === fix.itemId
+        ? scoreItem({ verified: true, cvss: 0, status: "current" })
+        : item.riskScore
+    );
+
+    return {
+      deviceScore: combineScores([osScore, ...softwareScores])
+    };
+  });
+
+  const fixedDevice = deviceScores.find(score => typeof score === "object");
+  const inventoryScore = combineScores(
+    deviceScores.map(score => (typeof score === "object" ? score.deviceScore : score))
+  );
+
+  return {
+    deviceScore: fixedDevice ? fixedDevice.deviceScore : null,
+    riskScore: scoreOverall({
+      inventoryScore,
+      checklistScore: report.checklistScore ?? null
+    })
+  };
+}
+
+function withPointsSaved(report, fix) {
+  const after = scoreAfterFix(report, fix);
+  const device = report.devices.find(item => item.id === fix.deviceId);
+
+  return {
+    ...fix,
+    pointsSaved: Math.max(0, (report.riskScore ?? 0) - (after.riskScore ?? 0)),
+    scoreAfter: after.riskScore,
+    devicePointsSaved: Math.max(0, (device?.riskScore ?? 0) - (after.deviceScore ?? 0))
+  };
+}
+
+module.exports = { buildFixes, scoreAfterFix, withPointsSaved, splitOsName, fill };
