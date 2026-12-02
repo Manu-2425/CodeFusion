@@ -2,6 +2,7 @@ const express = require("express");
 const cors = require("cors");
 const pool = require("./db");
 const { getRiskReport } = require("./services/riskReport");
+const { getRecommendations, summarize } = require("./services/recommendations");
 const {
   saveSnapshotIfChanged,
   getScoreHistory,
@@ -85,6 +86,7 @@ app.use(
     "/api/devices",
     "/api/software",
     "/api/risk-score",
+    "/api/recommendations",
     "/api/score-history",
     "/api/products"
   ],
@@ -781,6 +783,32 @@ app.get("/api/risk-score", async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Unable to calculate risk score"
+    });
+  }
+});
+
+/*
+ * GET /api/recommendations
+ * Ranked fixes for the logged-in user's inventory (R8), each with why it
+ * was suggested and step-by-step instructions (R16). The fix that saves
+ * the most points comes first. Read-only, like /api/risk-score.
+ */
+app.get("/api/recommendations", async (req, res) => {
+  try {
+    const report = await getRiskReport(pool, req.session.userId);
+    const recommendations = getRecommendations(report);
+
+    return res.status(200).json({
+      success: true,
+      summary: summarize(report, recommendations),
+      recommendations
+    });
+  } catch (error) {
+    console.error("Error building recommendations:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to build recommendations"
     });
   }
 });
