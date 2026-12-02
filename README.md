@@ -111,7 +111,7 @@ cd ../frontend
 npm test
 ```
 
-Expected: **100** backend tests and **20** frontend tests, all passing.
+Expected: **107** backend tests and **40** frontend tests, all passing.
 
 ---
 

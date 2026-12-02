@@ -311,3 +311,16 @@ Response:
 - `pointsSaved` is for the overall score; `devicePointsSaved` is for that device's score.
 - `scoreIfAllFixed` is scored with every fix done together. It is not the sum of each fix's points saved, because the score weighs the riskiest item most.
 - An empty inventory returns an empty list and a `null` score.
+
+### Dismissing a recommendation (R19)
+
+A user can dismiss a fix they don't want to act on, so it stops appearing in their active list, and restore it later. Dismissals are saved in the `dismissed_recommendations` table (migration 004) by the fix's `id`.
+
+```
+POST   /api/recommendations/:id/dismiss   Hide a fix from the active list
+DELETE /api/recommendations/:id/dismiss   Put it back
+```
+
+- `:id` is a fix id such as `os:<device_id>` (URL-encoded in the browser). A malformed id returns 400.
+- Only the logged-in user's own current fixes can be dismissed; any other id returns 404. Dismissing or restoring twice is not an error.
+- `GET /api/recommendations` then returns the active fixes in `recommendations` (ranked again from 1), the hidden ones in `dismissed`, and `summary.dismissedCount`. The summary's `count` and `scoreIfAllFixed` cover the active fixes only. Dismissed fixes still count toward the risk score.

@@ -53,3 +53,24 @@ Run with the backend and frontend started, log in, open a device and click **+ A
 | **Result** | | **Pass** (Manu, Dec 1, 2026) | **Pass** (Hasini, Dec 1, 2026) |
 
 Firefox and Edge: not tested, not installed on the test Mac. Windows: not tested, no Windows device available yet.
+
+## Recommendations and score history (Sprint 3)
+
+Run with the backend and frontend started and log in as a user whose devices have something to fix (for example macOS 13.0 with Google Chrome 100.0.4896.60). Then:
+
+1. Open **What to fix**. Fixes are numbered, the one that saves the most points first, and the summary says the score now and after every fix.
+2. Click the first fix. The detail page shows **Why we suggest this** and numbered steps.
+3. Click **Dismiss**. You are back on the list, the fix is under **Dismissed**, the others are numbered again from 1 and the summary changes.
+4. Click **Restore**. The fix is back in the list in its old place.
+5. Open **Score history**. Switch between 30 days, 90 days and 1 year; the chart and the table show the same scores.
+6. Make the window narrow (phone width). The nav links move to their own row and nothing scrolls sideways.
+
+| Check | Expected | Chrome (Mac) | Safari (Mac) | Edge (Windows) | Chrome (Windows) |
+|---|---|---|---|---|---|
+| Ranked list and summary | Numbered by points saved; summary matches the Dashboard score | | | | |
+| Detail page | Why and numbered steps; "See this device" opens the device | | | | |
+| Dismiss | Fix moves to Dismissed; list renumbered; summary updated | | | | |
+| Restore | Fix back in the list | | | | |
+| Score history ranges | 30 days, 90 days and 1 year each load; chart matches the table | | | | |
+| Narrow window | Nav links wrap; no sideways scrolling | | | | |
+| **Result** | | Not tested | Not tested | Not tested | Not tested |
