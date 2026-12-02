@@ -86,7 +86,8 @@ function softwareFix(device, item) {
     device: device.name,
     program: product ? product.name : item.name,
     vendor: product ? product.vendor : "maker's",
-    count: found.count,
+    // Popular programs can have thousands: "5,125", not "5125".
+    count: found.count.toLocaleString("en-US"),
     problems: found.count === 1 ? "problem" : "problems",
     cvss: found.highestCvss,
     severity: severityText(found.severity)

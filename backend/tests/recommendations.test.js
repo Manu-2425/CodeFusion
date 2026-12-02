@@ -112,6 +112,18 @@ test("A listed program without its own steps gets the general steps", () => {
   assert.match(fix.steps[1], /official VideoLAN website/);
 });
 
+test("Large numbers of known problems are written with commas", () => {
+  const report = makeReport([{
+    ...mac,
+    os: { name: "macOS 26.6.2", status: "current" },
+    software: [{ id: "s7", name: "Chrome", cvss: 10, count: 5125, severity: "CRITICAL" }]
+  }]);
+  const [fix] = buildFixes(report);
+
+  assert.match(fix.why, /5,125 known security problems/);
+  assert.match(fix.why, /10 out of 10 \(critical\)/);
+});
+
 test("Items that are current, safe or can't be checked get no fix", () => {
   const report = makeReport([{
     id: "d3",
