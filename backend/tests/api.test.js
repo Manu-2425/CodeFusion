@@ -78,6 +78,7 @@ test("Inventory and score routes require login", async () => {
     ["PUT", `/api/software/${UNKNOWN_ID}`],
     ["DELETE", `/api/software/${UNKNOWN_ID}`],
     ["GET", "/api/risk-score"],
+    ["GET", "/api/recommendations"],
     ["GET", "/api/score-history"],
     ["GET", "/api/products?q=chrome"]
   ];
@@ -478,6 +479,72 @@ test("Listed programs are marked for the vulnerability check", async () => {
   assert.equal(ownItem.vulnerabilities, null);
   assert.equal(ownItem.riskLevel, "Can't check");
   assert.equal(items.find(item => item.name === "vs code").knownProgram, true);
+});
+
+test("A new user has no recommendations", async () => {
+  const cookie = await signUpAndLogIn("frank");
+  const { status, data } = await call("/api/recommendations", { cookie });
+
+  assert.equal(status, 200);
+  assert.deepEqual(data.recommendations, []);
+  assert.equal(data.summary.count, 0);
+  assert.equal(data.summary.riskScore, null);
+});
+
+test("Recommendations only cover the logged-in user's devices", async () => {
+  const aliceDevices = await call("/api/devices", { cookie: alice });
+  const aliceIds = new Set(aliceDevices.data.devices.map(device => device.device_id));
+
+  const aliceList = await call("/api/recommendations", { cookie: alice });
+  assert.equal(aliceList.status, 200);
+  for (const fix of aliceList.data.recommendations) {
+    assert.ok(aliceIds.has(fix.deviceId), fix.id);
+  }
+
+  const bobList = await call("/api/recommendations", { cookie: bob });
+  assert.equal(bobList.status, 200);
+  for (const fix of bobList.data.recommendations) {
+    assert.ok(!aliceIds.has(fix.deviceId), fix.id);
+  }
+});
+
+test("Recommendations are ranked and match the risk score", async () => {
+  // Works with or without downloaded vulnerability data: an old macOS
+  // gets an upgrade fix whenever endoflife.date can be reached.
+  const cookie = await signUpAndLogIn("gina");
+  const device = await call("/api/devices", {
+    method: "POST",
+    body: { ...laptop, name: "Old Mac", os_name: "macOS", os_version: "13.0" },
+    cookie
+  });
+  const deviceId = device.data.device.device_id;
+  await call(`/api/devices/${deviceId}/software`, {
+    method: "POST",
+    body: { name: "Google Chrome", version: "100.0.4896.60" },
+    cookie
+  });
+
+  const report = await call("/api/risk-score", { cookie });
+  const { status, data } = await call("/api/recommendations", { cookie });
+  assert.equal(status, 200);
+  assert.equal(data.summary.riskScore, report.data.riskScore);
+  assert.equal(data.summary.count, data.recommendations.length);
+
+  data.recommendations.forEach((fix, index) => {
+    assert.equal(fix.rank, index + 1);
+    assert.equal(fix.deviceId, deviceId);
+    assert.ok(fix.title && fix.why, fix.id);
+    assert.ok(Array.isArray(fix.steps) && fix.steps.length > 0, fix.id);
+    assert.ok(Number.isInteger(fix.pointsSaved) && fix.pointsSaved >= 0, fix.id);
+    if (index > 0) {
+      assert.ok(data.recommendations[index - 1].pointsSaved >= fix.pointsSaved);
+    }
+  });
+
+  if (report.data.devices[0].os.endOfLife?.status === "end_of_life") {
+    const upgrade = data.recommendations.find(fix => fix.id === `os:${deviceId}`);
+    assert.equal(upgrade.title, "Upgrade macOS on Old Mac");
+  }
 });
 
 test("Logging out ends access to inventory", async () => {

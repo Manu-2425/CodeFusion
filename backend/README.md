@@ -258,3 +258,55 @@ Known limitations:
 - NVD entries that name a program without any version (mostly old records, such as the 2012 CRIME attack listing every Chrome) are skipped, because they would flag even the newest version. A rare unfixed problem listed this way would be missed.
 - Versions are compared number by number (120.0.6099.71); versions with letters such as "2.10.38-beta" are compared by their numbers only.
 - When the background download finishes, the new score shows on the next page load; score history records it at the user's next change.
+
+## Recommendations
+
+`GET /api/recommendations` returns a ranked, plain-language list of fixes for the logged-in user (R8), each with why it was suggested and step-by-step instructions (R16). It reads the same risk report as `GET /api/risk-score` and saves nothing.
+
+How it works (`services/recommendations.js`):
+
+1. Every risky item gets one fix: an operating system that is **outdated** ("Update macOS on ...") or **past end of life** ("Upgrade Android on ..."), and a program with **known vulnerabilities** ("Update Google Chrome on ..."). Items that are current, have no known vulnerabilities or can't be checked get no fix.
+2. **Points saved** = the overall score now minus the overall score with only that item fixed, using the same scoring engine as the Dashboard. A fixed operating system counts as current; a fixed program counts as having no known vulnerabilities.
+3. Fixes are sorted by points saved, most first. Ties go to the riskier item, then alphabetically by title, so the order is stable.
+4. The titles, reasons and steps come from `config/recommendations.json` (steps per operating system, and per program for common ones, with general steps for the rest). Wording can be changed there without code changes.
+
+Response:
+
+```json
+{
+  "success": true,
+  "summary": {
+    "count": 3,
+    "riskScore": 90,
+    "riskLevel": "Critical",
+    "scoreIfAllFixed": 0,
+    "levelIfAllFixed": "Low"
+  },
+  "recommendations": [
+    {
+      "rank": 1,
+      "id": "software:<software_id>",
+      "kind": "software",
+      "reason": "vulnerable",
+      "deviceId": "<device_id>",
+      "deviceName": "Old Mac",
+      "itemId": "<software_id>",
+      "itemName": "Google Chrome",
+      "riskScore": 100,
+      "riskLevel": "Critical",
+      "title": "Update Google Chrome on Old Mac",
+      "why": "This version of Google Chrome has 5,125 known security problems. The most serious is rated 10 out of 10 (critical). Updating to the latest version usually fixes them.",
+      "steps": ["Open Chrome and click the three-dot menu at the top right.", "..."],
+      "pointsSaved": 14,
+      "scoreAfter": 76,
+      "devicePointsSaved": 14
+    }
+  ]
+}
+```
+
+- `id` is stable for the same item (`os:<device_id>` or `software:<software_id>`), so a page can link to one fix (R16) or remember a dismissed one (R19).
+- `kind` is `os` or `software`; `reason` is `outdated`, `end_of_life` or `vulnerable`.
+- `pointsSaved` is for the overall score; `devicePointsSaved` is for that device's score.
+- `scoreIfAllFixed` is scored with every fix done together. It is not the sum of each fix's points saved, because the score weighs the riskiest item most.
+- An empty inventory returns an empty list and a `null` score.

@@ -1,0 +1,104 @@
+{
+  "description": "Plain-language text for recommendations (R8, R16). Each fix has a title, a reason (why) and step-by-step instructions. {placeholders} are filled in by services/recommendations.js. Wording can be changed here without code changes.",
+  "os": {
+    "end_of_life": {
+      "title": "Upgrade {os} on {device}",
+      "why": "{os} {version} no longer gets security updates. New security problems found in it will not be fixed, so this device stays exposed until it moves to a supported version."
+    },
+    "outdated": {
+      "title": "Update {os} on {device}",
+      "why": "A newer update for {os} is available ({latest}). Updates fix security problems, so installing it closes known gaps on this device."
+    },
+    "steps": {
+      "macOS": [
+        "Save your work and plug in your Mac.",
+        "Open the Apple menu and choose System Settings.",
+        "Click General, then Software Update.",
+        "Click Update Now (or Upgrade Now for a new version) and follow the prompts.",
+        "When your Mac restarts, edit this device in Cyber Buddy and enter the new version."
+      ],
+      "Windows": [
+        "Save your work and plug in your computer.",
+        "Open Start, then Settings, then Windows Update.",
+        "Click Check for updates and install everything offered.",
+        "If your computer can't run a supported version of Windows, consider replacing it.",
+        "When it restarts, edit this device in Cyber Buddy and enter the new version."
+      ],
+      "iOS": [
+        "Connect your iPhone to Wi-Fi and plug it in.",
+        "Open Settings, then General, then Software Update.",
+        "Tap Update Now or Install Now.",
+        "When it restarts, edit this device in Cyber Buddy and enter the new version."
+      ],
+      "iPadOS": [
+        "Connect your iPad to Wi-Fi and plug it in.",
+        "Open Settings, then General, then Software Update.",
+        "Tap Update Now or Install Now.",
+        "When it restarts, edit this device in Cyber Buddy and enter the new version."
+      ],
+      "Android": [
+        "Connect your phone to Wi-Fi and plug it in.",
+        "Open Settings, then System (or About phone), then Software update.",
+        "Tap Check for update and install it.",
+        "If no update is offered, your phone may no longer be supported by its maker; consider replacing it.",
+        "Edit this device in Cyber Buddy and enter the new version."
+      ],
+      "default": [
+        "Open your device's settings and look for Software Update or System Update.",
+        "Install every update offered.",
+        "Edit this device in Cyber Buddy and enter the new version."
+      ]
+    }
+  },
+  "software": {
+    "vulnerable": {
+      "title": "Update {program} on {device}",
+      "why": "This version of {program} has {count} known security {problems}. The most serious is rated {cvss} out of 10 ({severity}). Updating to the latest version usually fixes them."
+    },
+    "steps": {
+      "chrome": [
+        "Open Chrome and click the three-dot menu at the top right.",
+        "Choose Help, then About Google Chrome. Chrome checks for updates and installs them.",
+        "Click Relaunch when it appears.",
+        "Edit this program in Cyber Buddy and enter the new version shown on that page."
+      ],
+      "edge": [
+        "Open Edge and click the three-dot menu at the top right.",
+        "Choose Help and feedback, then About Microsoft Edge. Edge checks for updates and installs them.",
+        "Click Restart when it appears.",
+        "Edit this program in Cyber Buddy and enter the new version shown on that page."
+      ],
+      "firefox": [
+        "Open Firefox and click the menu button (three lines) at the top right.",
+        "Choose Help, then About Firefox. Firefox checks for updates and downloads them.",
+        "Click Restart to update Firefox.",
+        "Edit this program in Cyber Buddy and enter the new version shown in that window."
+      ],
+      "safari": [
+        "Safari is updated with macOS: open the Apple menu, then System Settings.",
+        "Click General, then Software Update, and install any update offered.",
+        "Open Safari, choose Safari, then About Safari, to see the new version.",
+        "Edit this program in Cyber Buddy and enter that version."
+      ],
+      "zoom": [
+        "Open Zoom and sign in.",
+        "Click your profile picture, then Check for Updates.",
+        "Install the update and restart Zoom.",
+        "Edit this program in Cyber Buddy and enter the new version."
+      ],
+      "acrobat-reader": [
+        "Open Adobe Acrobat Reader.",
+        "Choose Help (or Menu, then Help), then Check for updates.",
+        "Install the update and restart Reader.",
+        "Edit this program in Cyber Buddy and enter the new version."
+      ],
+      "default": [
+        "Open {program} and look for Check for Updates (often under Help, About, or Settings).",
+        "If there is no update option, download the latest version from the official {vendor} website. Avoid download sites that are not the maker's own.",
+        "Install the update and restart the program.",
+        "If you no longer use {program}, uninstalling it removes the risk completely.",
+        "Edit this program in Cyber Buddy and enter the new version, or remove it if you uninstalled it."
+      ]
+    }
+  }
+}
