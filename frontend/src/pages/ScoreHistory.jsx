@@ -39,7 +39,7 @@ function HistoryChart({ snapshots, days }) {
           className={`history-point ${riskClass(point.level)}`}
           cx={point.x}
           cy={point.y}
-          r="5"
+          r="6"
         >
           <title>{`${formatDate(point.date)}: ${point.score} ${point.level}`}</title>
         </circle>

@@ -818,9 +818,17 @@ h1 .source-badge {
     width: 100%;
     padding-left: 3rem;
   }
+
+  .recommendation .button {
+    margin-left: 3rem;
+  }
 }
 
 /* Score history page (R15) */
+
+.page-header + .page-intro {
+  margin-top: 0.75rem;
+}
 
 .history-trend {
   margin: 0 0 1rem;
@@ -843,9 +851,9 @@ h1 .source-badge {
 
 .history-chart {
   flex: 1;
+  min-width: 0;
   width: 100%;
   height: auto;
-  overflow: visible;
 }
 
 .history-band {
@@ -878,4 +886,24 @@ h1 .source-badge {
   align-items: center;
   gap: 0.5rem;
   margin: 1rem 0 0;
+}
+
+/* Narrow screens: the nav links move to their own row so the page
+   never scrolls sideways (four links since Sprint 3). */
+@media (max-width: 720px) {
+  .navbar {
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+  }
+
+  .navbar-links {
+    order: 3;
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+  }
+
+  .navbar-account {
+    margin-left: auto;
+  }
 }
