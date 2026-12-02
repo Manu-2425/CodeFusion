@@ -7,6 +7,7 @@ import DeviceDetail from './pages/DeviceDetail.jsx'
 import DeviceForm from './pages/DeviceForm.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import NotFound from './pages/NotFound.jsx'
+import Recommendations from './pages/Recommendations.jsx'
 import SoftwareForm from './pages/SoftwareForm.jsx'
 
 function App() {
@@ -34,6 +35,10 @@ function App() {
           <Route
             path="/devices/:deviceId/software/:softwareId/edit"
             element={<RequireAuth><SoftwareForm /></RequireAuth>}
+          />
+          <Route
+            path="/recommendations"
+            element={<RequireAuth><Recommendations /></RequireAuth>}
           />
           <Route path="*" element={<NotFound />} />
         </Routes>

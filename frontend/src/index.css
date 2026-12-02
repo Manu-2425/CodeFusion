@@ -685,3 +685,89 @@ h1 .source-badge {
   margin-top: 0.25rem;
   font-size: 0.8rem;
 }
+
+/* Recommendations page (R8, R16, R19) */
+
+.page-intro {
+  margin: 0 0 1rem;
+  max-width: 640px;
+}
+
+.recommendations-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.recommendations-summary p {
+  margin: 0;
+}
+
+.recommendation-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.recommendation {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.recommendation-rank {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: #1f2933;
+  color: #ffffff;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.recommendation-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.card .recommendation-body h2 {
+  margin: 0 0 0.25rem;
+}
+
+.recommendation-meta {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.reason-tag {
+  display: inline-block;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: #eef1f4;
+  color: #3e4c59;
+  font-weight: 600;
+}
+
+.recommendation-points {
+  flex: none;
+  font-weight: 600;
+  color: #2f855a;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .recommendation {
+    flex-wrap: wrap;
+  }
+
+  .recommendation-points {
+    width: 100%;
+    padding-left: 3rem;
+  }
+}
