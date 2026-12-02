@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { formatScore, riskClass } from '../risk.js'
 import RiskBadge from './RiskBadge.jsx'
 
@@ -23,6 +24,14 @@ function RiskScoreCard({ score, level }) {
           : "We can't check your devices yet. Your score will appear once vulnerability data is available."}
       </p>
       <p className="score-scale">0 Low · 25 Moderate · 50 High · 75 Critical</p>
+      {hasScore && (
+        <p className="score-links">
+          <Link to="/recommendations" className="button button-primary">
+            See what to fix first
+          </Link>
+          <Link to="/history">Score history</Link>
+        </p>
+      )}
     </section>
   )
 }
