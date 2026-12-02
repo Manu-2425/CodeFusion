@@ -7,6 +7,7 @@ import DeviceDetail from './pages/DeviceDetail.jsx'
 import DeviceForm from './pages/DeviceForm.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import NotFound from './pages/NotFound.jsx'
+import RecommendationDetail from './pages/RecommendationDetail.jsx'
 import Recommendations from './pages/Recommendations.jsx'
 import SoftwareForm from './pages/SoftwareForm.jsx'
 
@@ -39,6 +40,10 @@ function App() {
           <Route
             path="/recommendations"
             element={<RequireAuth><Recommendations /></RequireAuth>}
+          />
+          <Route
+            path="/recommendations/:fixId"
+            element={<RequireAuth><RecommendationDetail /></RequireAuth>}
           />
           <Route path="*" element={<NotFound />} />
         </Routes>

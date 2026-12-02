@@ -761,6 +761,30 @@ h1 .source-badge {
   white-space: nowrap;
 }
 
+.recommendation-detail {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.recommendation-detail p {
+  margin: 0 0 0.75rem;
+}
+
+.recommendation-steps {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+@media (max-width: 800px) {
+  .recommendation-detail {
+    grid-template-columns: 1fr;
+  }
+}
+
 .dismissed-list {
   margin-top: 1.5rem;
 }
