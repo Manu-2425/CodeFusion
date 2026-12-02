@@ -1,0 +1,53 @@
+{
+  "description": "Plain-language text for recommendations (R8, R16). Each fix has a title, a reason (why) and step-by-step instructions. {placeholders} are filled in by services/recommendations.js. Wording can be changed here without code changes.",
+  "os": {
+    "end_of_life": {
+      "title": "Upgrade {os} on {device}",
+      "why": "{os} {version} no longer gets security updates. New security problems found in it will not be fixed, so this device stays exposed until it moves to a supported version."
+    },
+    "outdated": {
+      "title": "Update {os} on {device}",
+      "why": "A newer update for {os} is available ({latest}). Updates fix security problems, so installing it closes known gaps on this device."
+    },
+    "steps": {
+      "macOS": [
+        "Save your work and plug in your Mac.",
+        "Open the Apple menu and choose System Settings.",
+        "Click General, then Software Update.",
+        "Click Update Now (or Upgrade Now for a new version) and follow the prompts.",
+        "When your Mac restarts, edit this device in Cyber Buddy and enter the new version."
+      ],
+      "Windows": [
+        "Save your work and plug in your computer.",
+        "Open Start, then Settings, then Windows Update.",
+        "Click Check for updates and install everything offered.",
+        "If your computer can't run a supported version of Windows, consider replacing it.",
+        "When it restarts, edit this device in Cyber Buddy and enter the new version."
+      ],
+      "iOS": [
+        "Connect your iPhone to Wi-Fi and plug it in.",
+        "Open Settings, then General, then Software Update.",
+        "Tap Update Now or Install Now.",
+        "When it restarts, edit this device in Cyber Buddy and enter the new version."
+      ],
+      "iPadOS": [
+        "Connect your iPad to Wi-Fi and plug it in.",
+        "Open Settings, then General, then Software Update.",
+        "Tap Update Now or Install Now.",
+        "When it restarts, edit this device in Cyber Buddy and enter the new version."
+      ],
+      "Android": [
+        "Connect your phone to Wi-Fi and plug it in.",
+        "Open Settings, then System (or About phone), then Software update.",
+        "Tap Check for update and install it.",
+        "If no update is offered, your phone may no longer be supported by its maker; consider replacing it.",
+        "Edit this device in Cyber Buddy and enter the new version."
+      ],
+      "default": [
+        "Open your device's settings and look for Software Update or System Update.",
+        "Install every update offered.",
+        "Edit this device in Cyber Buddy and enter the new version."
+      ]
+    }
+  }
+}
