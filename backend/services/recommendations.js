@@ -184,4 +184,32 @@ function withPointsSaved(report, fix) {
   };
 }
 
-module.exports = { buildFixes, scoreAfterFix, withPointsSaved, splitOsName, fill };
+/*
+ * Ranked list of fixes, the one that saves the most points first.
+ * Ties go to the riskier item, then alphabetically by title, so the
+ * order is the same every time the page loads.
+ */
+function compareFixes(a, b) {
+  return (
+    b.pointsSaved - a.pointsSaved ||
+    b.riskScore - a.riskScore ||
+    a.title.localeCompare(b.title)
+  );
+}
+
+function getRecommendations(report) {
+  return buildFixes(report)
+    .map(fix => withPointsSaved(report, fix))
+    .sort(compareFixes)
+    .map((fix, index) => ({ rank: index + 1, ...fix }));
+}
+
+module.exports = {
+  getRecommendations,
+  buildFixes,
+  scoreAfterFix,
+  withPointsSaved,
+  compareFixes,
+  splitOsName,
+  fill
+};
