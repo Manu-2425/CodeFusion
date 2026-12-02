@@ -25,6 +25,8 @@ function NavBar() {
           <NavLink to="/" end>
             Dashboard
           </NavLink>
+          <NavLink to="/recommendations">What to fix</NavLink>
+          <NavLink to="/history">Score history</NavLink>
           <NavLink to="/devices/new">Add device</NavLink>
         </nav>
       )}

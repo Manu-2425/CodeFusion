@@ -211,6 +211,19 @@ CREATE TABLE public.source_sync_state (
     last_error text
 );
 
+
+--
+-- Recommendations a user has dismissed (R19)
+-- (also added to existing databases by migrations/004_dismissed_recommendations.sql)
+--
+
+CREATE TABLE public.dismissed_recommendations (
+    user_id uuid NOT NULL REFERENCES public.users(user_id) ON DELETE CASCADE,
+    recommendation_id character varying(80) NOT NULL,
+    dismissed_at timestamp with time zone DEFAULT now() NOT NULL,
+    PRIMARY KEY (user_id, recommendation_id)
+);
+
 --
 -- PostgreSQL database dump complete
 --

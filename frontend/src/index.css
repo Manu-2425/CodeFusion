@@ -685,3 +685,225 @@ h1 .source-badge {
   margin-top: 0.25rem;
   font-size: 0.8rem;
 }
+
+/* Recommendations page (R8, R16, R19) */
+
+.page-intro {
+  margin: 0 0 1rem;
+  max-width: 640px;
+}
+
+.recommendations-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.recommendations-summary p {
+  margin: 0;
+}
+
+.recommendation-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.recommendation {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.recommendation-rank {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: #1f2933;
+  color: #ffffff;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.recommendation-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.card .recommendation-body h2 {
+  margin: 0 0 0.25rem;
+}
+
+.recommendation-meta {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.reason-tag {
+  display: inline-block;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: #eef1f4;
+  color: #3e4c59;
+  font-weight: 600;
+}
+
+.recommendation-points {
+  flex: none;
+  font-weight: 600;
+  color: #2f855a;
+  white-space: nowrap;
+}
+
+.recommendation-detail {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.recommendation-detail p {
+  margin: 0 0 0.75rem;
+}
+
+.recommendation-steps {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+@media (max-width: 800px) {
+  .recommendation-detail {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dismissed-list {
+  margin-top: 1.5rem;
+}
+
+.dismissed-list p {
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+}
+
+.dismissed-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.dismissed-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid #e4e7eb;
+}
+
+@media (max-width: 600px) {
+  .recommendation {
+    flex-wrap: wrap;
+  }
+
+  .recommendation-points {
+    width: 100%;
+    padding-left: 3rem;
+  }
+
+  .recommendation .button {
+    margin-left: 3rem;
+  }
+}
+
+/* Score history page (R15) */
+
+.page-header + .page-intro {
+  margin-top: 0.75rem;
+}
+
+.history-trend {
+  margin: 0 0 1rem;
+  font-weight: 600;
+}
+
+.history-chart-wrap {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.history-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: #616e7c;
+  text-align: right;
+}
+
+.history-chart {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: auto;
+}
+
+.history-band {
+  stroke: #e4e7eb;
+  stroke-dasharray: 4 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.history-line {
+  fill: none;
+  stroke: #1f2933;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.history-point {
+  fill: var(--risk-color);
+  stroke: #ffffff;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.history-table {
+  margin-top: 1rem;
+}
+
+.score-links {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+}
+
+/* Narrow screens: the nav links move to their own row so the page
+   never scrolls sideways (four links since Sprint 3). */
+@media (max-width: 720px) {
+  .navbar {
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+  }
+
+  .navbar-links {
+    order: 3;
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+  }
+
+  .navbar-account {
+    margin-left: auto;
+  }
+}

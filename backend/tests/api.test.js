@@ -79,6 +79,8 @@ test("Inventory and score routes require login", async () => {
     ["DELETE", `/api/software/${UNKNOWN_ID}`],
     ["GET", "/api/risk-score"],
     ["GET", "/api/recommendations"],
+    ["POST", `/api/recommendations/os:${UNKNOWN_ID}/dismiss`],
+    ["DELETE", `/api/recommendations/os:${UNKNOWN_ID}/dismiss`],
     ["GET", "/api/score-history"],
     ["GET", "/api/products?q=chrome"]
   ];
@@ -544,6 +546,69 @@ test("Recommendations are ranked and match the risk score", async () => {
   if (report.data.devices[0].os.endOfLife?.status === "end_of_life") {
     const upgrade = data.recommendations.find(fix => fix.id === `os:${deviceId}`);
     assert.equal(upgrade.title, "Upgrade macOS on Old Mac");
+  }
+});
+
+test("A dismissed recommendation leaves the active list until restored", async () => {
+  const cookie = await signUpAndLogIn("hana");
+  const device = await call("/api/devices", {
+    method: "POST",
+    body: { ...laptop, name: "Old Mac", os_name: "macOS", os_version: "13.0" },
+    cookie
+  });
+  const deviceId = device.data.device.device_id;
+  await call(`/api/devices/${deviceId}/software`, {
+    method: "POST",
+    body: { name: "Google Chrome", version: "100.0.4896.60" },
+    cookie
+  });
+
+  const before = await call("/api/recommendations", { cookie });
+  assert.equal(before.status, 200);
+  assert.deepEqual(before.data.dismissed, []);
+
+  // Needs at least one fix: endoflife.date or NVD data must be available.
+  const [first] = before.data.recommendations;
+  if (!first) return;
+
+  const dismissed = await call(`/api/recommendations/${first.id}/dismiss`, { method: "POST", cookie });
+  assert.equal(dismissed.status, 200);
+
+  const after = await call("/api/recommendations", { cookie });
+  assert.ok(!after.data.recommendations.some(fix => fix.id === first.id));
+  assert.deepEqual(after.data.dismissed.map(fix => fix.id), [first.id]);
+  assert.equal(after.data.summary.dismissedCount, 1);
+  after.data.recommendations.forEach((fix, index) => assert.equal(fix.rank, index + 1));
+
+  const restored = await call(`/api/recommendations/${first.id}/dismiss`, { method: "DELETE", cookie });
+  assert.equal(restored.status, 200);
+
+  const again = await call("/api/recommendations", { cookie });
+  assert.equal(again.data.recommendations[0].id, first.id);
+  assert.deepEqual(again.data.dismissed, []);
+});
+
+test("Users cannot dismiss another user's recommendation", async () => {
+  const owner = await signUpAndLogIn("ivan");
+  const device = await call("/api/devices", {
+    method: "POST",
+    body: { ...laptop, name: "Old Mac", os_name: "macOS", os_version: "13.0" },
+    cookie: owner
+  });
+  const id = `os:${device.data.device.device_id}`;
+
+  const other = await signUpAndLogIn("judy");
+  const attempt = await call(`/api/recommendations/${id}/dismiss`, { method: "POST", cookie: other });
+  assert.equal(attempt.status, 404);
+});
+
+test("Dismissing rejects a malformed recommendation id", async () => {
+  const cookie = await signUpAndLogIn("kim");
+
+  for (const method of ["POST", "DELETE"]) {
+    const { status, data } = await call("/api/recommendations/os:not-a-uuid/dismiss", { method, cookie });
+    assert.equal(status, 400, method);
+    assert.equal(data.message, "Invalid recommendation ID");
   }
 });
 

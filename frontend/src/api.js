@@ -40,6 +40,27 @@ export function getRiskScore() {
   return request('/api/risk-score')
 }
 
+// Ranked fixes (R8): { summary, recommendations, dismissed }.
+// Each fix has id, rank, title, why, steps, pointsSaved and deviceName.
+export function getRecommendations() {
+  return request('/api/recommendations')
+}
+
+// Hides a fix from the active list (R19); restoreRecommendation undoes it.
+export function dismissRecommendation(id) {
+  return request(`/api/recommendations/${encodeURIComponent(id)}/dismiss`, { method: 'POST' })
+}
+
+export function restoreRecommendation(id) {
+  return request(`/api/recommendations/${encodeURIComponent(id)}/dismiss`, { method: 'DELETE' })
+}
+
+// Saved overall scores, oldest first (R15). days is 30, 90 or 365.
+export async function getScoreHistory(days = 30) {
+  const data = await request(`/api/score-history?days=${encodeURIComponent(days)}`)
+  return data.snapshots
+}
+
 // Devices with type, OS name and OS version.
 export async function getDevices() {
   const data = await request('/api/devices')

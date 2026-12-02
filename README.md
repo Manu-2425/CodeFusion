@@ -111,7 +111,7 @@ cd ../frontend
 npm test
 ```
 
-Expected: **100** backend tests and **20** frontend tests, all passing.
+Expected: **107** backend tests and **40** frontend tests, all passing.
 
 ---
 
@@ -139,6 +139,7 @@ Migrations are safe to run more than once. Then restart the backend. After migra
 | `001_add_source.sql` | `source` column on devices and software (Detect this computer) |
 | `002_score_snapshots.sql` | `score_snapshots` table (score history) |
 | `003_vulnerabilities.sql` | `vulnerabilities`, `vulnerability_ranges` and `source_sync_state` tables (software vulnerability check) |
+| `004_dismissed_recommendations.sql` | `dismissed_recommendations` table (dismissing a recommendation) |
 
 ---
 
