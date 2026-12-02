@@ -267,3 +267,15 @@ test("Fixes with equal points saved keep a stable order", () => {
 
   assert.deepEqual(first.map(fix => fix.id), second.map(fix => fix.id));
 });
+
+test("Fixes that tie on everything else are ordered by id", () => {
+  const sameName = id => ({
+    id,
+    name: "Sample Phone",
+    os: { name: "Android 12", status: "end_of_life" },
+    software: []
+  });
+  const recommendations = getRecommendations(makeReport([sameName("b"), sameName("a")]));
+
+  assert.deepEqual(recommendations.map(fix => fix.id), ["os:a", "os:b"]);
+});

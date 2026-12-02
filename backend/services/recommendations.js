@@ -42,6 +42,11 @@ function severityText(severity) {
   return severity ? String(severity).toLowerCase() : "severity not given";
 }
 
+/*
+ * Fix for a device's operating system, or null when it needs none.
+ * Only outdated and end-of-life systems get a fix; a current system or
+ * one we can't check (no end-of-life data) is left out.
+ */
 function osFix(device) {
   const os = device.os;
   const status = os?.endOfLife?.status;
@@ -74,6 +79,11 @@ function osFix(device) {
   };
 }
 
+/*
+ * Fix for one program, or null when it needs none. Only programs with
+ * at least one known vulnerability for their version get a fix. Common
+ * programs have their own steps; the rest get the general steps.
+ */
 function softwareFix(device, item) {
   const found = item.vulnerabilities;
 
@@ -131,18 +141,16 @@ function buildFixes(report) {
 }
 
 /*
- * Points saved (R8): how much the overall score drops if this one fix is
- * done and nothing else changes. Uses the same scoring engine as the
- * Dashboard, so the numbers always match the score the user sees.
- *
- * A fixed operating system counts as "current" with no CVEs; a fixed
- * program counts as having no known vulnerabilities (the latest version
- * usually has none). Every other item keeps its current score.
+ * Score of an item once it is fixed: a fixed operating system counts as
+ * "current" with no CVEs, and a fixed program as having no known
+ * vulnerabilities (the latest version usually has none).
  */
 const FIXED_SCORE = scoreItem({ verified: true, cvss: 0, status: "current" });
 
 /*
- * Scores the report again with the given fixes done.
+ * Scores the report again with the given fixes done. Every other item
+ * keeps its current score. Uses the same scoring engine as the
+ * Dashboard, so the numbers always match the score the user sees.
  * Returns the overall score and each device's score, by device id.
  */
 function scoreAfterFixes(report, fixes) {
@@ -167,11 +175,17 @@ function scoreAfterFixes(report, fixes) {
   };
 }
 
+// Overall and device score with only this one fix done.
 function scoreAfterFix(report, fix) {
   const after = scoreAfterFixes(report, [fix]);
   return { deviceScore: after.deviceScores[fix.deviceId] ?? null, riskScore: after.riskScore };
 }
 
+/*
+ * Points saved (R8): how much the overall score drops if this one fix is
+ * done and nothing else changes. devicePointsSaved is the same for the
+ * device's own score. Never negative.
+ */
 function withPointsSaved(report, fix) {
   const after = scoreAfterFix(report, fix);
   const device = report.devices.find(item => item.id === fix.deviceId);
@@ -203,18 +217,23 @@ function summarize(report, fixes) {
 }
 
 /*
- * Ranked list of fixes, the one that saves the most points first.
- * Ties go to the riskier item, then alphabetically by title, so the
+ * Order of the list: the fix that saves the most points first. Ties go
+ * to the riskier item, then alphabetically by title, then by id, so the
  * order is the same every time the page loads.
  */
 function compareFixes(a, b) {
   return (
     b.pointsSaved - a.pointsSaved ||
     b.riskScore - a.riskScore ||
-    a.title.localeCompare(b.title)
+    a.title.localeCompare(b.title) ||
+    a.id.localeCompare(b.id)
   );
 }
 
+/*
+ * The ranked recommendations for a risk report (GET /api/recommendations).
+ * rank starts at 1 for the fix to do first.
+ */
 function getRecommendations(report) {
   return buildFixes(report)
     .map(fix => withPointsSaved(report, fix))
