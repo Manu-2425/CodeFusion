@@ -9,7 +9,7 @@
 
 const text = require("../config/recommendations.json");
 const { findProduct } = require("./products");
-const { scoreItem, combineScores, scoreOverall } = require("./riskScoring");
+const { scoreItem, combineScores, scoreOverall, getRiskLevel } = require("./riskScoring");
 
 const OS_STATUSES = ["end_of_life", "outdated"];
 const OS_NAMES = Object.keys(text.os.steps).filter(name => name !== "default");
@@ -138,38 +138,37 @@ function buildFixes(report) {
  * program counts as having no known vulnerabilities (the latest version
  * usually has none). Every other item keeps its current score.
  */
-function scoreAfterFix(report, fix) {
-  const deviceScores = (report.devices || []).map(device => {
-    if (device.id !== fix.deviceId) {
-      return device.riskScore;
-    }
+const FIXED_SCORE = scoreItem({ verified: true, cvss: 0, status: "current" });
 
-    const osScore = fix.kind === "os"
-      ? scoreItem({ verified: true, cvss: 0, status: "current" })
-      : device.os.riskScore;
+/*
+ * Scores the report again with the given fixes done.
+ * Returns the overall score and each device's score, by device id.
+ */
+function scoreAfterFixes(report, fixes) {
+  const fixedIds = new Set(fixes.map(fix => fix.id));
+  const deviceScores = {};
+
+  for (const device of report.devices || []) {
+    const osScore = fixedIds.has(`os:${device.id}`) ? FIXED_SCORE : device.os.riskScore;
     const softwareScores = (device.software || []).map(item =>
-      fix.kind === "software" && item.id === fix.itemId
-        ? scoreItem({ verified: true, cvss: 0, status: "current" })
-        : item.riskScore
+      fixedIds.has(`software:${item.id}`) ? FIXED_SCORE : item.riskScore
     );
 
-    return {
-      deviceScore: combineScores([osScore, ...softwareScores])
-    };
-  });
-
-  const fixedDevice = deviceScores.find(score => typeof score === "object");
-  const inventoryScore = combineScores(
-    deviceScores.map(score => (typeof score === "object" ? score.deviceScore : score))
-  );
+    deviceScores[device.id] = combineScores([osScore, ...softwareScores]);
+  }
 
   return {
-    deviceScore: fixedDevice ? fixedDevice.deviceScore : null,
+    deviceScores,
     riskScore: scoreOverall({
-      inventoryScore,
+      inventoryScore: combineScores(Object.values(deviceScores)),
       checklistScore: report.checklistScore ?? null
     })
   };
+}
+
+function scoreAfterFix(report, fix) {
+  const after = scoreAfterFixes(report, [fix]);
+  return { deviceScore: after.deviceScores[fix.deviceId] ?? null, riskScore: after.riskScore };
 }
 
 function withPointsSaved(report, fix) {
@@ -181,6 +180,24 @@ function withPointsSaved(report, fix) {
     pointsSaved: Math.max(0, (report.riskScore ?? 0) - (after.riskScore ?? 0)),
     scoreAfter: after.riskScore,
     devicePointsSaved: Math.max(0, (device?.riskScore ?? 0) - (after.deviceScore ?? 0))
+  };
+}
+
+/*
+ * Summary for the top of the recommendations page: the score now and
+ * the score if every fix in the list is done. Fixes overlap (the score
+ * weighs the riskiest item most), so this is calculated directly rather
+ * than by adding up each fix's points saved.
+ */
+function summarize(report, fixes) {
+  const after = scoreAfterFixes(report, fixes);
+
+  return {
+    count: fixes.length,
+    riskScore: report.riskScore ?? null,
+    riskLevel: report.riskLevel ?? getRiskLevel(report.riskScore ?? null),
+    scoreIfAllFixed: fixes.length > 0 ? after.riskScore : report.riskScore ?? null,
+    levelIfAllFixed: getRiskLevel(fixes.length > 0 ? after.riskScore : report.riskScore ?? null)
   };
 }
 
@@ -206,8 +223,10 @@ function getRecommendations(report) {
 
 module.exports = {
   getRecommendations,
+  summarize,
   buildFixes,
   scoreAfterFix,
+  scoreAfterFixes,
   withPointsSaved,
   compareFixes,
   splitOsName,
