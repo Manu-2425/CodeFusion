@@ -4,6 +4,13 @@ const pool = require("./db");
 const { getRiskReport } = require("./services/riskReport");
 const { getRecommendations, summarize } = require("./services/recommendations");
 const {
+  isRecommendationId,
+  getDismissedIds,
+  dismiss,
+  restore,
+  splitDismissed
+} = require("./services/dismissals");
+const {
   saveSnapshotIfChanged,
   getScoreHistory,
   HISTORY_RANGES
@@ -791,17 +798,20 @@ app.get("/api/risk-score", async (req, res) => {
  * GET /api/recommendations
  * Ranked fixes for the logged-in user's inventory (R8), each with why it
  * was suggested and step-by-step instructions (R16). The fix that saves
- * the most points comes first. Read-only, like /api/risk-score.
+ * the most points comes first. Fixes the user dismissed (R19) are listed
+ * separately and left out of the summary. Read-only, like /api/risk-score.
  */
 app.get("/api/recommendations", async (req, res) => {
   try {
     const report = await getRiskReport(pool, req.session.userId);
-    const recommendations = getRecommendations(report);
+    const dismissedIds = await getDismissedIds(pool, req.session.userId);
+    const { active, dismissed } = splitDismissed(getRecommendations(report), dismissedIds);
 
     return res.status(200).json({
       success: true,
-      summary: summarize(report, recommendations),
-      recommendations
+      summary: { ...summarize(report, active), dismissedCount: dismissed.length },
+      recommendations: active,
+      dismissed
     });
   } catch (error) {
     console.error("Error building recommendations:", error);
@@ -809,6 +819,82 @@ app.get("/api/recommendations", async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Unable to build recommendations"
+    });
+  }
+});
+
+/*
+ * POST /api/recommendations/:id/dismiss
+ * Hides one of the logged-in user's current recommendations from the
+ * active list (R19). The id must be one of the user's own fixes.
+ */
+app.post("/api/recommendations/:id/dismiss", async (req, res) => {
+  const { id } = req.params;
+
+  if (!isRecommendationId(id)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid recommendation ID"
+    });
+  }
+
+  try {
+    const report = await getRiskReport(pool, req.session.userId);
+    const isOwnFix = getRecommendations(report).some(fix => fix.id === id);
+
+    if (!isOwnFix) {
+      return res.status(404).json({
+        success: false,
+        message: "Recommendation not found"
+      });
+    }
+
+    await dismiss(pool, req.session.userId, id);
+
+    return res.status(200).json({
+      success: true,
+      message: "Recommendation dismissed",
+      id
+    });
+  } catch (error) {
+    console.error("Error dismissing recommendation:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to dismiss recommendation"
+    });
+  }
+});
+
+/*
+ * DELETE /api/recommendations/:id/dismiss
+ * Puts a dismissed recommendation back in the active list (R19).
+ * Only the logged-in user's own dismissals can be removed.
+ */
+app.delete("/api/recommendations/:id/dismiss", async (req, res) => {
+  const { id } = req.params;
+
+  if (!isRecommendationId(id)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid recommendation ID"
+    });
+  }
+
+  try {
+    await restore(pool, req.session.userId, id);
+
+    return res.status(200).json({
+      success: true,
+      message: "Recommendation restored",
+      id
+    });
+  } catch (error) {
+    console.error("Error restoring recommendation:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to restore recommendation"
     });
   }
 });
